@@ -40,6 +40,21 @@ wait_ready() {
   fail "container ${container} did not become ready on port ${port}"
 }
 
+wait_healthy() {
+  local container="$1" health
+  for _ in $(seq 1 30); do
+    health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$container")"
+    if [[ "$health" == "healthy" ]]; then
+      return 0
+    fi
+    if [[ "$health" == "unhealthy" || "$health" == "none" ]]; then
+      fail "container ${container} health status: ${health}"
+    fi
+    sleep 0.5
+  done
+  fail "container ${container} did not become healthy (status: ${health})"
+}
+
 assert_status() {
   local actual="$1" expected="$2" label="$3"
   [[ "$actual" == "$expected" ]] || fail "${label}: expected HTTP ${expected}, got ${actual}"
@@ -136,9 +151,8 @@ assert_status "$code" 200 "POST proxy"
 assert_body "${TMP_DIR}/b6" '"method":"POST"' "POST method forwarded"
 assert_body "${TMP_DIR}/b6" '"body":"ping"' "POST body forwarded"
 
-# 7. docker-compose.yml healthcheck compatibility (drop if removing wget intentionally)
-docker exec "$APP" wget --quiet --tries=1 --spider http://127.0.0.1:8080 \
-  || fail "wget healthcheck failed"
+# 7. Image healthcheck
+wait_healthy "$APP"
 
 # 8. Custom HOST and PORT env vars
 echo "==> Starting ${IMAGE} (custom PORT=9090)"
@@ -148,5 +162,6 @@ wait_ready "$APP_CUSTOM" "$PORT_CUSTOM"
 
 code="$(curl -sS -o /dev/null -w "%{http_code}" "http://127.0.0.1:${PORT_CUSTOM}/")"
 assert_status "$code" 200 "Custom PORT=9090 GET /"
+wait_healthy "$APP_CUSTOM"
 
 echo "PASS: all Docker compatibility checks succeeded"
