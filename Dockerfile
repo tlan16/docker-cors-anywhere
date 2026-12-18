@@ -1,5 +1,7 @@
 FROM node:alpine
 
+RUN apk add --no-cache yarn
+
 WORKDIR /src
 
 ENV YARN_CACHE_FOLDER=/root/.yarn
