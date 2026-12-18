@@ -1,7 +1,7 @@
 FROM alpine:latest
 
 RUN apk add --no-cache libstdc++
-COPY --from=oven/bun:1.3.13-alpine /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/bun
 
 WORKDIR /src
 
