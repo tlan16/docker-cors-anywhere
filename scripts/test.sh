@@ -70,8 +70,8 @@ fi
 
 echo "==> Starting network and mock upstream"
 docker network create "$NET" >/dev/null
-docker run -d --name "$UPSTREAM" --network "$NET" --network-alias upstream node:alpine \
-  node -e '
+docker run -d --name "$UPSTREAM" --network "$NET" --network-alias upstream oven/bun:1.3.13-alpine \
+  bun -e '
     const http = require("http");
     http.createServer((req, res) => {
       let body = "";

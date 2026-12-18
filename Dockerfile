@@ -1,15 +1,13 @@
-FROM node:alpine
+FROM alpine:latest
 
-RUN apk add --no-cache yarn
+RUN apk add --no-cache libstdc++
+COPY --from=oven/bun:1.3.13-alpine /usr/local/bin/bun /usr/local/bin/bun
 
 WORKDIR /src
 
-ENV YARN_CACHE_FOLDER=/root/.yarn
-
 COPY . .
-RUN --mount=type=cache,target=/root/.yarn,sharing=locked \
-  yarn --immutable
+RUN bun install --frozen-lockfile
 
 EXPOSE 8080
 
-CMD ["yarn", "start"]
+CMD ["bun", "run", "start"]
